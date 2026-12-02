@@ -16,7 +16,8 @@ def manager_factory(manager="map",
                     scalar_params=None,
                     vector_params=None,
                     object_params=None,
-                    eviction_params=None
+                    eviction_params=None,
+                    snapshot_threshold=None,
                     ):
     """Factory of DataManager.
        By using this factory method, you only need to specify the root directory of the data,
@@ -46,6 +47,8 @@ def manager_factory(manager="map",
 
     :param eviction_params: Params of eviction.
     :type eviction_params:  dict
+    :param snapshot_threshold: number of journal records between snapshots, defaults to 1000.
+    :type snapshot_threshold: int
     :return: SSDataManager or MapDataManager.
 
     Example:
@@ -71,7 +74,12 @@ def manager_factory(manager="map",
     manager = manager.lower()
 
     if manager == "map":
-        return MapDataManager(os.path.join(data_dir, "data_map.txt"), max_size, get_data_container)
+        return MapDataManager(
+            os.path.join(data_dir, "data_map.txt"),
+            max_size,
+            get_data_container,
+            snapshot_threshold=snapshot_threshold,
+        )
 
     db_infos = manager.split(",")
     if len(db_infos) not in [2, 3]:
@@ -141,6 +149,7 @@ def get_data_manager(
         eviction: str = "LRU",
         data_path: str = "data_map.txt",
         get_data_container: Callable = None,
+        snapshot_threshold: int = None,
 ):
     """Generate `SSDataManager` (with `cache_base`, `vector_base`, `max_size`, `clean_size` and `eviction` params),
        or `MAPDataManager` (with `data_path`, `max_size` and `get_data_container` params) to manager the data.
@@ -168,6 +177,8 @@ def get_data_manager(
     :type data_path:  str
     :param get_data_container: a Callable to get the data container, defaults to None.
     :type get_data_container:  Callable
+    :param snapshot_threshold: number of journal records between snapshots, defaults to 1000.
+    :type snapshot_threshold: int
 
 
     :return: SSDataManager or MapDataManager.
@@ -192,7 +203,12 @@ def get_data_manager(
                                         eviction_base=EvictionBase("no_op_eviction"))
     """
     if not cache_base and not vector_base:
-        return MapDataManager(data_path, max_size, get_data_container)
+        return MapDataManager(
+            data_path,
+            max_size,
+            get_data_container,
+            snapshot_threshold=snapshot_threshold,
+        )
 
     if isinstance(cache_base, str):
         cache_base = CacheBase(name=cache_base)
